@@ -549,7 +549,6 @@ function publicCodes() {
 let push = { publicKey: '', privateKey: '', subs: [] };
 
 function b64u(buf) { return pushLib.b64u(buf); }
-function fromB64u(str) { return pushLib.fromB64u(str); }
 
 function encryptPush(payloadObj, sub) {
   return pushLib.encrypt(payloadObj, sub.keys).body;
@@ -868,10 +867,6 @@ function isVisibleNow(o) {
   /* الأوردر اللي لسه شغال (مستني قرار أو في التحضير) مبيختفيش بالتصفية — بيتشال
      أول ما يخلص (جاهز أو مرفوض)، عشان مايتوهش على الكاشير. */
   return ST_LIVE.indexOf(o.status) >= 0;
-}
-
-function publicOrder(o) {
-  return o;
 }
 
 function sumOf(list, key) {

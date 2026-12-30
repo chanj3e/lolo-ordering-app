@@ -1400,13 +1400,6 @@
     });
   }
 
-  function menuMinPrice(it) {
-    var v = it.variants || [];
-    var m = Infinity;
-    for (var i = 0; i < v.length; i++) if (typeof v[i].price === 'number') m = Math.min(m, v[i].price);
-    return isFinite(m) ? money(m) : '—';
-  }
-
   function renderMenuTab() {
     var list = $('menuList');
     if (!list) return;

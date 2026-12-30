@@ -37,5 +37,5 @@ Everything the app writes lives in `data/` (orders, menu edits, settings, push s
 ## Notes
 
 - The UI is Arabic-first and RTL.
-- `DASHBOARD_TOKEN` optionally requires an `X-Lolo-Token` header on every dashboard API call.
+- Every dashboard API call needs the `X-Lolo-Token` header. The token is generated on first run, saved in `data/security.json`, and handed to the dashboard when it is unlocked with the password. Set `DASHBOARD_TOKEN` to choose it yourself.
 - No secrets are committed: the dashboard password is read from the environment and push keys are generated per machine on first run.
