@@ -3,14 +3,14 @@
    بيخزّن هيكل التطبيق والمنيو عشان يفتح من غير نت،
    وبيعدّي أي طلب للـAPI على النت مباشرة (مفيش كاش للأوردرات).
    ========================================================================== */
-var VERSION = "lolo-pwa-v15";
+var VERSION = "lolo-pwa-v16";
 var SHELL = [
   "./",
   "index.html",
   "styles.css",
   "fonts.css",
   "config.js",
-  "menu-data.js",
+  "/menu-data.js",
   "app.js",
   "manifest.webmanifest",
   "icons/icon-192.png",

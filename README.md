@@ -1,41 +1,74 @@
-# LOLO Burger — restaurant ordering system
+# LOLO Burger ordering system
 
-A self-hosted ordering system built for a burger restaurant in Egypt. It has two front ends on one server:
+The restaurant's own ordering system: customers order from an installable web app, and the cashier
+sees each order arrive on a dashboard, accepts it, prints it and marks it ready. One Node process
+serves both, with no build step and no dependencies.
 
-- **Customer PWA** (`/lolo-app/`) — menu with sections, search, favourites, item sheet with sizes/sauces/combos, cart, checkout with delivery zones and payment methods, order tracking, customer accounts, installable + offline (service worker).
-- **Cashier dashboard** (`/`) — live order intake over SSE with a ringing alert, accept/reject, thermal receipt printing, kitchen prep list, availability toggles, a menu & price editor, add-item form, coupons, delivery zones, day totals and end-of-day close, plus web-push notifications.
+## Stack
 
-**Stack:** Node.js with **zero npm dependencies** (only `http`, `fs`, `crypto`, `path`, `os`) serving static files and a JSON API; plain JavaScript/HTML/CSS front end with no build step; JSON files on disk as the datastore; Web Push (VAPID) with keys generated on first run; the printed menu PDF is produced with headless Chrome.
+| What | How |
+| --- | --- |
+| Language | JavaScript (Node 18+), plain HTML and CSS |
+| Runtime | Node with only the standard library: `http`, `fs`, `path`, `crypto`, `os` |
+| Dependencies | none, and no npm install step |
+| Storage | JSON files in `data/`, created on first run |
+| Hosting | any machine that runs Node; the dashboard and the app are the same origin |
 
-## Run it locally
+## How to run it
 
 ```bash
-# Node 18+ ; no install step, no dependencies
+# from a clean checkout
 DASHBOARD_PASSWORD=choose-a-password PORT=8080 node server.js
 ```
 
-- Dashboard: <http://localhost:8080> (log in with `DASHBOARD_PASSWORD`)
+- Dashboard: <http://localhost:8080/> — unlock it with `DASHBOARD_PASSWORD`.
 - Customer app: <http://localhost:8080/lolo-app/>
-- On Windows you can double-click `start-dashboard.bat` instead (it starts the server and opens Chrome in kiosk-printing mode).
 
-Everything the app writes lives in `data/` (orders, menu edits, settings, push subscriptions), created on first run. Delete that folder to start from a clean state. `data/` is git-ignored and contains customer data, so keep it out of version control.
+On Windows, `start-dashboard.bat` does the same and opens Chrome in kiosk-printing mode. Everything
+the server writes lives in `data/` (orders, menu edits, settings, push subscriptions, customer
+accounts); delete that folder to start from a clean state. `data/` is git-ignored because it holds
+customer records.
 
-## Layout
+Environment variables: `PORT`, `DASHBOARD_PASSWORD`, `DASHBOARD_TOKEN`, `OPEN_HOUR`, `CLOSE_HOUR`,
+`DAY_START_HOUR`, `DAY_END_HOUR`. They are all read in `src/config.js` and `src/security.js`.
+
+## File map
 
 | Path | What it is |
 | --- | --- |
-| `server.js` | HTTP server, JSON API, SSE streams, push, day close |
-| `cashier.html`, `app.js` | cashier dashboard |
-| `lolo-app/` | customer PWA (`index.html`, `app.js`, `styles.css`, `sw.js`, `config.js`) |
-| `lolo-app/config.js` | all shop settings in one place (name, area, phone, payments, trial mode) |
-| `menu-data.js`, `lolo-app/menu-data.js` | the menu: sections, items, variants, prices, embedded photos |
-| `push-lib.js` | Web Push encryption (RFC 8291 / aes128gcm) |
-| `order-status.html` | public order-status page |
-| `README-ar.md` | detailed documentation (Arabic) |
-| `site-integration.md` | how a separate website can post orders to the server |
+| `server.js` | entry point: loads the saved state, starts the HTTP server |
+| `start-dashboard.bat` | Windows launcher for the same thing |
+| `src/` | server code, one job per file (see below) |
+| `src/routes/` | one file per group of endpoints, in the order they are tried |
+| `site/` | everything the browser gets |
+| `site/menu-data.js` | the menu: sections, items, variants, prices, embedded photos |
+| `site/lolo-app/` | the customer app (installable, works offline) |
+| `docs/` | longer documents: Arabic manual, site integration, release notes |
+| `data/` | local state written at runtime, git-ignored |
+
+`src/` is small on purpose:
+
+| File | Job |
+| --- | --- |
+| `config.js` | every path and environment value the server uses |
+| `router.js` | hands a request to the route groups in order, then to static files |
+| `http.js`, `static-files.js` | JSON responses, request bodies, files from `site/` |
+| `security.js`, `password.js` | dashboard token, dashboard password, scrypt hashing |
+| `receiving.js`, `settings.js`, `zones.js`, `coupons.js`, `codes.js` | one shop setting each |
+| `menu.js` | the menu the dashboard controls: on/off, prices, added items, photos |
+| `orders.js` | what an order is, how it is priced, and the day totals |
+| `day.js` | the business-day counter and "تصفية" |
+| `customers.js` | customer accounts and sessions |
+| `push.js`, `push-lib.js` | web push: keys, subscriptions, aes128gcm payloads |
+| `arrival.js` | the "has your order arrived?" question after delivery |
+| `events.js` | the two server-sent event streams |
+| `text.js`, `time.js`, `images.js`, `log.js` | small shared helpers |
 
 ## Notes
 
-- The UI is Arabic-first and RTL.
-- Every dashboard API call needs the `X-Lolo-Token` header. The token is generated on first run, saved in `data/security.json`, and handed to the dashboard when it is unlocked with the password. Set `DASHBOARD_TOKEN` to choose it yourself.
-- No secrets are committed: the dashboard password is read from the environment and push keys are generated per machine on first run.
+- The UI is Arabic-first and right to left.
+- Every dashboard API call carries the `X-Lolo-Token` header. The token is generated on first run,
+  kept in `data/security.json`, and handed to the dashboard when it is unlocked with the password.
+- The public stream (`/api/menu-stream`) carries menu and receiving state only, never an order or a
+  customer. Order data is on `/api/state` and `/api/stream`, both behind the token.
+- Nothing under `data/` is reachable over HTTP.

@@ -31,14 +31,14 @@
 
 - الداشبورد بيفتح بـ**باسورد** (`POST /api/unlock {password}`) والسيرفر بيرجّع **توكن**،
   والتوكن ده هو اللي بيمشي على كل طلبات الـ API (هيدر `X-Lolo-Token`).
-- الباسورد مشفّر scrypt في `server.js` (ثابت `DEFAULT_PASSWORD_HASH`)، والتوكن بيتولد أول
+- الباسورد مشفّر scrypt في `src/security.js` (ثابت `DEFAULT_PASSWORD_HASH` من `src/config.js`)، والتوكن بيتولد أول
   تشغيل في `data/security.json`. التوكن **مش** موجود في أي ملف بيقدمه السيرفر.
 - تغيير الباسورد: حط `DASHBOARD_PASSWORD=...` في البيئة (أو `start-dashboard.bat`) — ده بيغلب المخزّن.
 - التوكن اليدوي: `DASHBOARD_TOKEN=...` (زي الأول).
 
 ## ساعات العمل
 
-- `OPEN_HOUR` (١١) و`CLOSE_HOUR` (٣) في `server.js`.
+- `OPEN_HOUR` (١١) و`CLOSE_HOUR` (٣) في `src/config.js`.
 - بره الوقت ده: `POST /api/orders` بيرجع **409** بـ`code: "OUTSIDE_HOURS"`،
   و`/api/receiving` و`/api/config` بيرجعوا `hoursOpen: false` و`serviceOpen: false` ورسالة جاهزة.
 
@@ -63,7 +63,7 @@
 
 ## إشعارات الويب (Web Push)
 
-- مفاتيح VAPID بتتولد أول تشغيل في `data/push.json`. التشفير في `push-lib.js` (RFC 8291 / aes128gcm).
+- مفاتيح VAPID بتتولد أول تشغيل في `data/push.json`. التشفير في `src/push-lib.js` (RFC 8291 / aes128gcm).
 - `GET /api/push/key` (عام) · `POST /api/push/subscribe {subscription, orderId, phone}` (عام).
 - السيرفر بيبعت إشعار عند **قبول** الأوردر وعند **جاهز**، والتطبيق بيعرضه من `sw.js`.
 
@@ -77,7 +77,7 @@
 ## شاشة النهاردة · التصفية · التقفيلات · العملاء
 
 ### يوم العمل
-- يوم العمل من **١١ الصبح لـ ٤ الفجر** (`DAY_START_HOUR` و`DAY_END_HOUR` في `server.js`، أو من البيئة).
+- يوم العمل من **١١ الصبح لـ ٤ الفجر** (`DAY_START_HOUR` و`DAY_END_HOUR` في `src/config.js`، أو من البيئة).
 - `bizDayKey(ts)` بترجع مفتاح اليوم (`YYYY-MM-DD`)؛ أي وقت قبل ٤ الفجر بيتبع اليوم اللي قبله.
 - العدّاد والتصفية لكل يوم لوحدهم في `data/days.json`:
   `{ "days": { "2026-12-19": { "seq": 12, "startedAt": "...", "clearedAt": "...", "clearedSeq": 12 } } }`.
@@ -144,13 +144,37 @@
 
 | الملف | إيه ده |
 |---|---|
-| `cashier.html` | شاشة الكاشير: شاشة القفل، زرار الاستقبال، الأقسام، الإعدادات |
-| `app.js` | الاتصال بالسيرفر، الرنة، القبول/الرفض/جاهز، بناء الريسيت والطباعة |
-| `menu-data.js` | `window.LOLO_CONFIG` + `window.LOLO_MENU` مأخوذين حرفيًا من `lolo-order-trial-v31.html` (١١٢ صنف، نفس الأسعار). مستخدمين كمرجع للأسماء والأسعار لو أوردر وصل ناقص |
-| `server.js` | السيرفر: استقبال الأوردرات، بث لايف للداشبورد، القبول/الرفض/جاهز، حفظ في `data/orders.json`، وحالة الاستقبال في `data/receiving.json` |
-| `order-status.html` | صفحة حالة الأوردر للعميل (بتقرأ الحالة من السيرفر كل ٥ ثواني) |
+| `server.js` | نقطة التشغيل: بيقرا الحالة المحفوظة ويشغّل السيرفر |
+| `src/` | كود السيرفر، ملف لكل شغلة (التفاصيل تحت) |
+| `src/routes/` | ملف لكل مجموعة endpoints، بالترتيب اللي بيتجربوا بيه |
+| `site/cashier.html` | شاشة الكاشير: شاشة القفل، زرار الاستقبال، الأقسام، الإعدادات |
+| `site/app.js` | الاتصال بالسيرفر، الرنة، القبول/الرفض/جاهز، بناء الريسيت والطباعة |
+| `site/menu-data.js` | `window.LOLO_CONFIG` + `window.LOLO_MENU` مأخوذين حرفيًا من `lolo-order-trial-v31.html` (١١٢ صنف، نفس الأسعار). مستخدمين كمرجع للأسماء والأسعار لو أوردر وصل ناقص. نسخة واحدة بيستخدمها الداشبورد والتطبيق |
+| `site/order-status.html` | صفحة حالة الأوردر للعميل (بتقرأ الحالة من السيرفر كل ٥ ثواني) |
+| `site/lolo-app/` | تطبيق العميل (PWA) |
 | `start-dashboard.bat` | تشغيل بضغطة واحدة على ويندوز |
-| `site-integration.md` | الكود اللي بيتضاف للموقع + شكل الأوردر |
+| `docs/site-integration.md` | الكود اللي بيتضاف للموقع + شكل الأوردر |
+| `docs/customer-app.md` | تفاصيل تطبيق العميل |
+| `docs/update-notes.md` | سجل التحديثات |
+| `data/` | اللي السيرفر بيكتبه وقت التشغيل (مش بيتحفظ في git) |
+
+### ملفات السيرفر (`src/`)
+
+| الملف | شغله |
+|---|---|
+| `config.js` | كل المسارات وقيم البيئة |
+| `router.js` | بيوزّع الطلب على مجموعات الـroutes بالترتيب، وبعدين على الملفات الثابتة |
+| `http.js`, `static-files.js` | ردود JSON، قراءة الجسم، تقديم ملفات `site/` |
+| `security.js`, `password.js` | توكن الداشبورد، باسورد الداشبورد، تشفير scrypt |
+| `receiving.js`, `settings.js`, `zones.js`, `coupons.js`, `codes.js` | إعداد واحد من إعدادات المطعم لكل ملف |
+| `menu.js` | المنيو اللي الداشبورد بيتحكم فيه: تشغيل/إيقاف، أسعار، أصناف مضافة، صور |
+| `orders.js` | الأوردر نفسه وحساب سعره ومجاميع اليوم |
+| `day.js` | عدّاد يوم العمل والتصفية |
+| `customers.js` | حسابات العملاء والجلسات |
+| `push.js`, `push-lib.js` | إشعارات الويب: المفاتيح والاشتراكات وتشفير aes128gcm |
+| `arrival.js` | سؤال «وصل أوردرك؟» بعد الدليفري |
+| `events.js` | البث اللحظي (SSE) |
+| `text.js`, `time.js`, `images.js`, `log.js` | مساعدات صغيرة مشتركة |
 
 ---
 
@@ -242,7 +266,7 @@ node server.js
 
 ## الربط بالموقع
 
-التفاصيل والكود في `site-integration.md`. باختصار: الموقع يبعت الأوردر JSON على
+التفاصيل والكود في `docs/site-integration.md`. باختصار: الموقع يبعت الأوردر JSON على
 `POST https://<لينك النفق>/api/orders`، والسيرفر بيرجع `number` (رقم الأوردر) و`statusPage` (لينك حالة
 الأوردر للعميل).
 
@@ -295,7 +319,7 @@ node server.js
    - Service: **Type = HTTP**, **URL = `localhost:8080`**
    - Save.
 5. استنى دقيقة وجرّب من الموبايل: `https://dash.lolo.com/api/health` → لازم يرجع `{"ok":true}`.
-6. حط `https://dash.lolo.com` في الموقع (`DASH_URL` في `site-integration.md`).
+6. حط `https://dash.lolo.com` في الموقع (`DASH_URL` في `docs/site-integration.md`).
 
 **تشغيل تلقائي:** خدمة ويندوز اللي في خطوة ٣ بتقوم مع الجهاز لوحدها. (لو مشيت على طريقة النفق
 المحلي locally-managed بدل دي: حط `config.yml` في `%USERPROFILE%\.cloudflared\` وفيه `tunnel:` و
