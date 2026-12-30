@@ -1236,9 +1236,18 @@ const MIME = {
 function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname);
   if (rel === '/' || rel === '') rel = '/cashier.html';
-  let full = path.join(ROOT, path.normalize(rel).replace(/^([/\\])+/, ''));
+  /* المسار بيتطبّع قبل أي فحص. قبل كده الفحص كان على rel الخام، فـ
+     /x/../data/orders.json أو /./data/orders.json كانوا بيعدّوا الفحص
+     وبيوصلوا لملفات فيها أوردرات العملاء (أسامي، موبايلات، عناوين).
+     دلوقتي الفحص على المسار بعد التطبيع، وبيتشاف بحروف صغيرة عشان
+     ويندوز مش بيفرّق بين DATA و data. */
+  const norm = path.normalize(rel).replace(/\\/g, '/');
+  const lower = norm.toLowerCase();
+  if (lower === '/data' || lower.startsWith('/data/') || lower.indexOf('data/') === 0) {
+    return json(res, 403, { error: 'forbidden' });
+  }
+  let full = path.join(ROOT, norm.replace(/^([/\\])+/, ''));
   if (!full.startsWith(ROOT)) return json(res, 403, { error: 'forbidden' });
-  if (rel.startsWith('/data/')) return json(res, 403, { error: 'forbidden' });
 
   fs.stat(full, (err, st) => {
     // مجلد من غير سلاش في الآخر؟ نحوّله لسلاش
@@ -1460,6 +1469,7 @@ const server = http.createServer(async (req, res) => {
     }
     /* «ابدأ الاستقبال» في الداشبورد بيسجل بداية الخدمة — العد بيبدأ من اللحظة دي */
     if (p === '/api/day/start' && method === 'POST') {
+      if (TOKEN && req.headers['x-lolo-token'] !== TOKEN) return json(res, 401, { error: 'token' });
       const body = await readBody(req).catch(() => ({}));
       markDayStarted(body.by || 'dashboard');
       return json(res, 200, { ok: true, day: publicDay() });
