@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>لولو · داشبورد الكاشير</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔔</text></svg>">
+<style>
+:root{
+  --bg:#0c0e13; --panel:#151922; --panel2:#1c2230; --line:#28313f;
+  --tx:#eef2f8; --muted:#94a3b8; --orange:#ff7a2f; --green:#22c55e; --red:#ef4444;
+  --amber:#f59e0b; --blue:#3b82f6;
+  --shadow:0 12px 40px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--tx);
+  font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;overflow:hidden;
+}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.num{font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+
+/* ---------------- header ---------------- */
+header{
+  height:66px;display:flex;align-items:center;gap:18px;padding:0 20px;
+  background:linear-gradient(180deg,#161b25,#11151d);border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:baseline;gap:10px;font-weight:800;font-size:22px;letter-spacing:.2px}
+.brand b{color:var(--orange)}
+.brand span{font-size:13px;font-weight:600;color:var(--muted)}
+.pill{
+  display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--muted)
+}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.pill.on{color:#bbf7d0;border-color:#14532d;background:#0d2a1b}
+.pill.on .dot{background:var(--green);box-shadow:0 0 0 4px rgba(34,197,94,.15)}
+.pill.off{color:#fecaca;border-color:#4c1d1d;background:#2a1113}
+.pill.off .dot{background:var(--red)}
+.pill.warn{color:#fde68a;border-color:#4a3a12;background:#2a2110}
+.pill.warn .dot{background:var(--amber)}
+.spacer{flex:1}
+.hstats{display:flex;gap:22px;align-items:center}
+.hstat{display:flex;flex-direction:column;align-items:center;line-height:1.15}
+.hstat b{font-size:19px;font-weight:800}
+.hstat span{font-size:11px;color:var(--muted);font-weight:600}
+.clock{font-size:15px;font-weight:700;color:var(--muted);min-width:104px;text-align:left}
+.clock b{display:block;font-size:22px;color:var(--tx)}
+
+/* ---------------- gate ---------------- */
+.gate{
+  position:fixed;inset:66px 0 0 0;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(900px 500px at 50% 30%,#1a2130,#0c0e13 70%);z-index:20;
+}
+.gate-card{text-align:center;max-width:620px;padding:0 24px}
+.gate h1{font-size:40px;margin:0 0 10px;font-weight:800}
+.gate p{color:var(--muted);font-size:16px;line-height:1.7;margin:0 0 30px}
+.btn-start{
+  font-size:26px;font-weight:800;padding:26px 54px;border-radius:18px;
+  background:linear-gradient(180deg,#ff8b45,#f2620f);color:#1a0d04;
+  box-shadow:0 14px 40px rgba(255,122,47,.35);transition:transform .12s ease,box-shadow .12s ease;
+}
+.btn-start .bi{display:inline-flex;vertical-align:-0.12em;margin-inline-end:10px}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 18px 46px rgba(255,122,47,.45)}
+.btn-start:active{transform:translateY(0)}
+.gate-note{margin-top:26px;font-size:13px;color:#6b7a8f;line-height:1.9}
+.gate-note code{background:#1b2230;padding:2px 7px;border-radius:6px;color:#cbd5e1;direction:ltr;display:inline-block}
+
+/* ---------------- board ---------------- */
+.board{display:grid;grid-template-columns:1fr 320px;height:calc(100% - 66px)}
+.col-main{padding:18px 20px;overflow:auto}
+.col-side{border-inline-start:1px solid var(--line);background:#10141c;padding:16px;overflow:auto}
+.sec-head{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+.sec-head h2{font-size:15px;margin:0;font-weight:800;color:#cbd5e1;letter-spacing:.2px}
+.sec-head .count{
+  background:var(--panel2);border:1px solid var(--line);color:var(--muted);
+  font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px
+}
+.empty{
+  border:1px dashed var(--line);border-radius:14px;padding:34px;text-align:center;color:#5f6d82;
+  font-size:14px;line-height:1.8
+}
+
+/* order cards */
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:10px;
+  display:flex;align-items:center;gap:14px;cursor:pointer;transition:border-color .15s,background .15s
+}
+.card:hover{border-color:#3b4657;background:#181d27}
+.card.new{border-color:var(--orange);box-shadow:0 0 0 1px rgba(255,122,47,.4)}
+.card .no{
+  width:56px;height:56px;border-radius:12px;background:#212a39;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;flex:0 0 auto
+}
+.card .no b{font-size:19px;font-weight:800;line-height:1}
+.card .no span{font-size:9px;color:var(--muted);margin-top:2px}
+.card .who{flex:1;min-width:0}
+.card .who b{display:block;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .who span{display:block;font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .amt{font-size:18px;font-weight:800;color:#fff;white-space:nowrap}
+.card .amt small{font-size:11px;color:var(--muted);font-weight:600}
+.chip{
+  font-size:11px;font-weight:800;padding:4px 9px;border-radius:999px;white-space:nowrap;
+  border:1px solid var(--line);background:var(--panel2);color:var(--muted)
+}
+.chip.pending{background:#2a2110;border-color:#4a3a12;color:#fbbf24}
+.chip.accepted{background:#0d2a1b;border-color:#14532d;color:#4ade80}
+.chip.rejected{background:#2a1113;border-color:#4c1d1d;color:#f87171}
+.chip.demo{background:#152238;border-color:#1e3a5f;color:#93c5fd}
+.chip.ready{background:#0b2f45;border-color:#0e4a6b;color:#7dd3fc}
+.chip.out{background:#2a1b0b;border-color:#7a4a12;color:#fbbf24;font-weight:900}
+.chip.done{background:#0f2e1c;border-color:#1f7a45;color:#4ade80}
+.chip.arrived{background:#0f2e1c;border-color:#1f7a45;color:#86efac}
+.chip.notarrived{background:#2a1113;border-color:#7a2a2a;color:#fca5a5;font-weight:900}
+/* ===== الدفع على الكارت ===== */
+.chip.pay{background:#171d26;border-color:#2b3a52;color:#cbd5e1}
+.chip.pay.cash{background:#171d26;border-color:#2b3a52;color:#cbd5e1}
+.chip.pay.instapay{background:#221533;border-color:#4c2a6b;color:#d8b4fe}
+.chip.pay.vodafone{background:#2a1113;border-color:#4c1d1d;color:#fca5a5}
+.chip.pay.unset{background:#1a1f2b;border-color:#3a4454;color:#94a3b8}
+.chip.paid{background:#0f2e1c;border-color:#1f7a45;color:#4ade80;font-weight:900;letter-spacing:.3px}
+.chip.unpaid{background:transparent;border-color:#39404d;color:#8b96a8;font-weight:700}
+.chip.waitpay{background:#2a2110;border-color:#7a5a12;color:#fbbf24;font-weight:900}
+.chip.proofstate{background:transparent;border-color:#39404d;color:#8b96a8;font-weight:700}
+.chip.proofstate.ok{background:#101a2a;border-color:#24405f;color:#93c5fd}
+.card .pay-mark.confirm{background:#2a2110;border-color:#7a5a12;color:#fbbf24;font-weight:900}
+.card .pay-mark.confirm:hover{background:#33280f;border-color:#9a7418}
+.card .ready-btn.is-locked{background:linear-gradient(180deg,#3b4453,#2a3240);color:#a9b6c7;box-shadow:none}
+.card.is-paid{border-color:#22c55e;background:#0f1d15;box-shadow:0 0 0 1px rgba(34,197,94,.35),0 0 20px rgba(34,197,94,.10)}
+.card.is-paid:hover{background:#12241a;border-color:#34d16f}
+.card .pay-mark{
+  width:auto;flex:0 0 auto;padding:8px 12px;border-radius:10px;font-size:12.5px;font-weight:800;
+  background:#132a1d;border:1px solid #1f6b3f;color:#7ee2a8;white-space:nowrap
+}
+.card .pay-mark:hover{background:#173a26;border-color:#2a8a53}
+.proof-cell{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.proof-thumb{width:44px;height:44px;border-radius:10px;object-fit:cover;border:1px solid var(--line);cursor:zoom-in;display:block;background:#0b0e14}
+.proof-thumb.big{width:64px;height:64px}
+.proof-dl{
+  width:30px;height:30px;display:grid;place-items:center;border-radius:9px;font-size:15px;text-decoration:none;
+  background:var(--panel2);border:1px solid var(--line);color:#93c5fd
+}
+.proof-dl:hover{background:#232c3b;border-color:#3b4657}
+.proof-dl.wide{width:auto;height:auto;padding:6px 10px;font-size:12px;font-weight:700}
+.ring-proof{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line);grid-column:1/-1}
+.ring-proof span{color:var(--muted);font-size:13px;font-weight:700}
+.modal-card.proof-card{width:min(760px,96vw)}
+.proof-full{display:block;max-width:100%;max-height:68vh;margin:10px auto;border-radius:12px;background:#0b0e14}
+.proof-acts{display:flex;gap:10px;margin-top:6px}
+.proof-acts .btn{flex:1;text-align:center;text-decoration:none;display:inline-block}
+
+.card.is-prep{border-color:#2f6b3f;background:#131c17}
+.card.is-prep:hover{border-color:#3f8a52}
+.card .ready-btn{
+  width:auto;flex:0 0 auto;padding:12px 22px;border-radius:12px;font-size:16px;font-weight:800;
+  background:linear-gradient(180deg,#38bdf8,#0ea5e9);color:#04202e;white-space:nowrap;
+  box-shadow:0 8px 22px rgba(14,165,233,.22)
+}
+.card .ready-btn:hover{filter:brightness(1.06)}
+.card .out-btn{
+  width:auto;flex:0 0 auto;padding:12px 20px;border-radius:12px;font-size:16px;font-weight:800;
+  background:linear-gradient(180deg,#fbbf24,#f59e0b);color:#2a1b00;white-space:nowrap;
+  border:0;box-shadow:0 8px 22px rgba(245,158,11,.22);cursor:pointer
+}
+.card .out-btn:hover{filter:brightness(1.06)}
+
+/* ---------------- lock screen ---------------- */
+.lock{
+  position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(900px 500px at 50% 30%,#1a2130,#0a0c11 72%);
+}
+.lock-card{
+  width:min(420px,92vw);background:var(--panel);border:1px solid var(--line);border-radius:20px;
+  padding:34px 28px;box-shadow:var(--shadow);text-align:center
+}
+.lock-brand{font-size:26px;font-weight:800;color:var(--orange);margin-bottom:14px}
+.lock-card h2{margin:0 0 6px;font-size:22px}
+.lock-card p{margin:0 0 20px;color:var(--muted);font-size:13.5px}
+.lock-card input{
+  width:100%;padding:14px;border-radius:12px;background:#0e1219;border:1px solid var(--line);
+  color:var(--tx);font-size:18px;text-align:center;letter-spacing:2px;margin-bottom:12px
+}
+.lock-card input:focus{outline:none;border-color:var(--orange)}
+.lock-card .btn.primary{padding:14px;font-size:16px}
+.lock-err{color:#f87171;font-size:13px;margin-top:12px;min-height:18px}
+
+/* side panel */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.panel h3{margin:0 0 12px;font-size:13px;color:#cbd5e1;font-weight:800}
+.btn{
+  display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 14px;border-radius:11px;
+  background:var(--panel2);border:1px solid var(--line);font-size:14px;font-weight:700;color:var(--tx);
+  transition:background .15s,border-color .15s
+}
+.btn:hover{background:#232c3b;border-color:#3b4657}
+.btn.warn{background:#2a2110;border-color:#4a3a12;color:#fbbf24}
+.btn.warn:hover{background:#33280f}
+.btn.primary{background:linear-gradient(180deg,#ff8b45,#f2620f);border-color:#f2620f;color:#1a0d04}
+.btn.danger{background:#2a1113;border-color:#4c1d1d;color:#fca5a5}
+.btn+.btn{margin-top:8px}
+.kv{display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px dashed #222a36}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--muted)}
+.kv b{font-weight:800}
+
+/* ---------------- ringing overlay ---------------- */
+.ring{
+  position:fixed;inset:0;z-index:60;background:rgba(8,10,14,.92);backdrop-filter:blur(3px);
+  display:flex;align-items:center;justify-content:center;padding:22px
+}
+.ring-card{
+  width:min(880px,100%);max-height:100%;display:flex;flex-direction:column;
+  background:var(--panel);border:2px solid var(--orange);border-radius:20px;overflow:hidden;
+  box-shadow:0 0 0 6px rgba(255,122,47,.08),var(--shadow);animation:pulse 1.15s ease-in-out infinite
+}
+@keyframes pulse{
+  0%,100%{border-color:var(--orange);box-shadow:0 0 0 6px rgba(255,122,47,.08),var(--shadow)}
+  50%{border-color:#ffb27a;box-shadow:0 0 0 16px rgba(255,122,47,.16),var(--shadow)}
+}
+.ring-top{
+  display:flex;align-items:center;gap:14px;padding:16px 20px;
+  background:linear-gradient(180deg,#2a1a10,#1b1310);border-bottom:1px solid #3a2417
+}
+.ring-top .bell{font-size:30px;color:var(--orange);display:flex;animation:swing .7s ease-in-out infinite}
+.ring-top .bell svg{display:block}
+@keyframes swing{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(12deg)}}
+.ring-top h2{margin:0;font-size:22px;font-weight:800}
+.ring-top .meta{font-size:13px;color:#e7c9a8;margin-top:2px}
+.ring-body{padding:16px 20px;overflow:auto;flex:1;min-height:0}
+.cust{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;background:#11161f;border:1px solid var(--line);
+  border-radius:12px;padding:14px 16px;margin-bottom:14px
+}
+.cust div{font-size:14px;line-height:1.6}
+.cust div span{color:var(--muted);font-size:12px;margin-inline-end:6px}
+.cust .full{grid-column:1/-1}
+.lines{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.line{padding:11px 14px;border-bottom:1px solid #202836;display:flex;gap:12px;align-items:flex-start}
+.line:last-child{border-bottom:0}
+.line .q{font-weight:800;font-size:15px;color:var(--orange);min-width:30px;direction:ltr}
+.line .nm{flex:1;min-width:0}
+.line .nm b{font-size:15px;font-weight:700}
+.line .nm .sub{font-size:12.5px;color:#a8b6c9;margin-top:4px;line-height:1.65}
+.line .nm .note{font-size:12.5px;color:#fbbf24;margin-top:4px}
+/* كل اختيار في الكومبو (المدفوع أو الزيادة) سطر لوحده تحت الصنف، بالكمية الأول، عشان المطبخ */
+.line .nm .kid{display:flex;align-items:baseline;gap:7px;margin-top:6px;padding-inline-start:16px;
+  font-size:13.5px;font-weight:700;line-height:1.4;color:#dbe4f0}
+.line .nm .kid .kq{flex:0 0 auto;white-space:nowrap;font-weight:800;color:var(--orange)}
+.line .nm .kid .kn{flex:1;min-width:0;word-break:break-word}
+.line .pr{font-size:15px;font-weight:800;white-space:nowrap}
+.sums{margin-top:14px;border-top:1px dashed var(--line);padding-top:12px}
+/* الإجمالي بره منطقة التمرير: مهما طال الأوردر، الكاشير شايف المبلغ قبل ما يقبل */
+.ring-sums{margin-top:0;border-top:1px solid var(--line);padding:12px 20px 14px;background:#11161f;flex:0 0 auto;
+  box-shadow:0 -12px 18px -6px rgba(8,10,14,.85)}
+.ring-sums .row.total{margin-top:4px;padding-top:8px}
+.sums .row{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;color:#cbd5e1}
+.sums .row b{font-weight:700}
+.sums .row.total{font-size:21px;font-weight:800;color:#fff;border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
+.ring-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:16px 20px;background:#11161f;border-top:1px solid var(--line)}
+.big{
+  padding:22px;border-radius:14px;font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:transform .1s ease,filter .15s ease
+}
+.big:active{transform:scale(.99)}
+.big.accept{background:linear-gradient(180deg,#2fbf62,#17a34a);color:#04240f;box-shadow:0 10px 30px rgba(34,197,94,.25)}
+.big.reject{background:#2a1113;border:1px solid #4c1d1d;color:#fca5a5}
+.big.reject:hover{background:#341417}
+.hint{font-size:12px;color:#6b7a8f;text-align:center;margin-top:8px}
+
+/* reject reasons */
+.modal{position:fixed;inset:0;z-index:80;background:rgba(6,8,12,.8);display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow)}
+.modal-card h3{margin:0 0 6px;font-size:18px}
+.modal-card p{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.7}
+.reasons{display:grid;gap:8px;margin-bottom:14px}
+.reason{padding:13px 14px;border-radius:11px;background:var(--panel2);border:1px solid var(--line);text-align:right;font-size:14px;font-weight:600}
+.reason:hover{border-color:var(--red);background:#241417}
+
+/* settings drawer */
+.drawer{
+  position:fixed;top:0;bottom:0;inset-inline-start:0;width:380px;z-index:70;background:#11151d;
+  border-inline-end:1px solid var(--line);box-shadow:var(--shadow);transform:translateX(-100%);
+  transition:transform .22s ease;overflow:auto;padding:18px
+}
+html[dir="rtl"] .drawer{transform:translateX(100%)}
+.drawer.open{transform:translateX(0)!important}
+.drawer h3{margin:0 0 4px;font-size:18px}
+.drawer .sub{color:var(--muted);font-size:12px;margin-bottom:18px}
+.field{margin-bottom:16px}
+.field label{display:block;font-size:13px;font-weight:700;margin-bottom:7px;color:#cbd5e1}
+.field .help{font-size:11.5px;color:#6b7a8f;margin-top:6px;line-height:1.6}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:11px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px;font-weight:700}
+.seg button.on{background:#2a2110;border-color:var(--orange);color:#ffd7b8}
+input[type=text],input[type=number]{
+  width:100%;padding:11px 12px;border-radius:10px;background:#0e1219;border:1px solid var(--line);
+  color:var(--tx);font-size:14px;font-family:inherit
+}
+input:focus{outline:none;border-color:var(--orange)}
+input[type=range]{accent-color:var(--orange)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px dashed #222a36}
+.switch:last-child{border-bottom:0}
+.switch .t{font-size:13.5px;font-weight:600}
+.switch .t small{display:block;color:var(--muted);font-size:11.5px;font-weight:400;margin-top:3px}
+.toggle{width:52px;height:29px;border-radius:999px;background:#2a3242;position:relative;flex:0 0 auto;transition:background .15s}
+.toggle::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:23px;height:23px;border-radius:50%;background:#93a3b8;transition:.15s}
+.toggle.on{background:#14532d}
+.toggle.on::after{inset-inline-start:26px;background:#4ade80}
+.close-x{position:absolute;top:14px;inset-inline-end:14px;font-size:22px;color:var(--muted);line-height:1}
+.toast{
+  position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);z-index:100;
+  background:#1c2230;border:1px solid var(--line);color:#e2e8f0;padding:12px 20px;border-radius:12px;
+  font-size:14px;font-weight:600;opacity:0;transition:.2s;pointer-events:none;box-shadow:var(--shadow)
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.err{border-color:#4c1d1d;background:#2a1113;color:#fca5a5}
+
+/* ===== تبويبات الداشبورد (الأوردرات / المنيو) ===== */
+:root{--tabs-h:46px}
+.dash-tabs{display:flex;gap:4px;align-items:flex-end;padding:0 18px;height:var(--tabs-h);border-bottom:1px solid var(--line);background:#0f131a}
+.dtab{padding:9px 20px;border-radius:10px 10px 0 0;background:transparent;border:1px solid transparent;border-bottom:0;color:var(--muted);font-size:14px;font-weight:800;cursor:pointer}
+.dtab:hover{color:#cbd5e1}
+.dtab.on{background:var(--panel);border-color:var(--line);color:var(--tx)}
+.board{height:calc(100% - 66px - var(--tabs-h))}
+
+/* ===== تاب المنيو ===== */
+.msec{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px;overflow:hidden}
+.msec-head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;user-select:none}
+.msec-head .nm{flex:1;font-weight:800;font-size:14px}
+.msec-head .meta{color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}
+.msec.sec-off .nm{color:#fca5a5}
+.mchev{width:26px;height:26px;border-radius:8px;background:var(--panel2);border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);font-size:11px;transition:transform .15s;flex:0 0 auto}
+.msec.open .mchev{transform:rotate(90deg)}
+.mitems{border-top:1px solid var(--line);max-height:60vh;overflow:auto}
+.mitem{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px dashed #222a36;font-size:13.5px}
+.mitem:last-child{border-bottom:0}
+.mitem .nm{flex:1}
+.mitem .pr{color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums;direction:ltr}
+.mitem.item-off .nm{color:#fca5a5;text-decoration:line-through}
+.mitem.item-off .pr{opacity:.5}
+.mitem .toggle{width:44px;height:25px}
+.mitem .toggle::after{width:19px;height:19px}
+.mitem .toggle.on::after{inset-inline-start:22px}
+.msec-head .toggle{width:46px;height:26px}
+.msec-head .toggle::after{width:20px;height:20px}
+.msec-head .toggle.on::after{inset-inline-start:23px}
+.msec.sec-off .mitem .nm{opacity:.6}
+.mlist-empty{color:var(--muted);font-size:13px;padding:18px;text-align:center}
+/* ---- محرر أسعار المنيو + إضافة أصناف ---- */
+.mitem{flex-wrap:wrap}
+.mitem .prices{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mitem .pcell{display:inline-flex;align-items:center;gap:5px;background:#0f141c;border:1px solid #232c3a;border-radius:9px;padding:3px 7px}
+.mitem .pcell label{font-size:10.5px;color:var(--muted);font-weight:700;min-width:auto}
+.mitem .pcell input{width:66px;background:transparent;border:0;color:var(--tx);font:inherit;font-weight:800;
+  font-size:13px;text-align:center;padding:2px 0;font-variant-numeric:tabular-nums;outline:none}
+.mitem .pcell input:focus{background:#1b2330;border-radius:6px}
+.mitem .pcell .cur{font-size:10px;color:#6b7787}
+.mitem .tag-new{display:inline-block;margin-inline-start:6px;font-size:9.5px;font-weight:800;color:#7dd3fc;
+  background:#0b2f45;border:1px solid #0e4a6b;border-radius:6px;padding:1px 5px;font-style:normal;vertical-align:middle}
+.mitem .midelete{background:transparent;border:1px solid #4c1d1d;color:#fca5a5;border-radius:8px;
+  font:inherit;font-size:11px;font-weight:700;padding:4px 9px;cursor:pointer}
+.mitem .midelete:hover{background:#2a1113}
+.madd{padding:8px 14px 12px}
+.madd .add-item{width:100%;background:#111722;border:1px dashed #2f3a4c;color:#9fb0c6;border-radius:10px;
+  font:inherit;font-size:12.5px;font-weight:700;padding:9px;cursor:pointer}
+.madd .add-item:hover{border-color:var(--orange);color:var(--orange)}
+.addform{display:flex;flex-direction:column;gap:10px}
+.addform label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);font-weight:700}
+.addform input,.addform select{background:#0f141c;border:1px solid #232c3a;border-radius:10px;color:var(--tx);
+  font:inherit;font-size:13.5px;padding:10px 12px;outline:none}
+.addform input:focus,.addform select:focus{border-color:var(--orange)}
+.addform input[type=file]{padding:8px}
+.aiprev img{max-width:100%;max-height:160px;border-radius:10px;border:1px solid var(--line);display:block;margin-top:4px}
+.form-error{color:#fca5a5;font-size:12px;font-weight:700}
+.ai-acts{display:flex;gap:10px;margin-top:4px}
+.ai-acts .btn{flex:1;margin:0}
+
+/* ===== شاشة النهاردة: العدّاد والتصفية ===== */
+.tally{background:linear-gradient(180deg,#1a2130,#151a24);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:18px}
+.tally .t-head{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.tally .t-head b{font-size:15px}
+.tally .t-head .muted{color:var(--muted);font-size:12px;font-weight:700}
+.tally .t-head .sp{flex:1}
+.tally .t-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+.tally .t-cell{background:#11161f;border:1px solid var(--line);border-radius:12px;padding:8px 10px;text-align:center}
+.tally .t-cell b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.tally .t-cell span{font-size:11px;color:var(--muted);font-weight:700}
+.tally .t-sums{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px}
+.tally .t-sums>div{background:#11161f;border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.tally .t-sums span{display:block;font-size:11px;color:var(--muted);font-weight:700;margin-bottom:2px}
+.tally .t-sums b{font-size:16px;font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+.tally .t-sums .grand{border-color:#3a2a17;background:#1e1710}
+.tally .t-sums .grand b{color:var(--orange)}
+.tally .t-note{color:var(--muted);font-size:11.5px;margin-top:8px;font-weight:700}
+.btn.tiny{width:auto;display:inline-flex;padding:7px 16px;font-size:12.5px;border-radius:10px}
+.btn.tiny+.btn{margin-top:0}
+.btn.danger-line{background:#2a1113;border-color:#4c1d1d;color:#fca5a5}
+
+/* ===== التقفيلات ===== */
+.range{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.range label{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--muted);font-weight:700}
+.range input{background:#0f131a;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:8px 10px;font:inherit;font-size:13px}
+.quick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.qchip{padding:6px 12px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-size:12px;font-weight:800}
+.qchip.on,.qchip:hover{color:var(--tx);border-color:#3a465a}
+.cl-table{width:100%;border-collapse:collapse;font-size:13px}
+.cl-table th{position:sticky;top:0;background:#10141c;color:var(--muted);font-size:11.5px;font-weight:800;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);z-index:2}
+.cl-table td{padding:9px 10px;border-bottom:1px solid #1b2230}
+.cl-row{cursor:pointer}
+.cl-row:hover td{background:#161c27}
+.cl-table .n{font-variant-numeric:tabular-nums;font-weight:800}
+.cl-table .money{direction:ltr;text-align:left;font-variant-numeric:tabular-nums}
+.cl-row.rej td{opacity:.55}
+.cl-row .st{font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.cl-row .st.ok{color:#86efac;border-color:#14532d;background:#0d2a1b}
+.cl-row .st.no{color:#fca5a5;border-color:#4c1d1d;background:#2a1113}
+.cl-row .st.wait{color:#fcd34d;border-color:#4a3a10;background:#241d08}
+.cl-totals{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.cl-totals>div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.cl-totals span{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-bottom:4px}
+.cl-totals b{font-size:20px;font-variant-numeric:tabular-nums;direction:ltr;display:inline-block}
+.cl-totals .grand{border-color:#3a2a17;background:#1e1710}
+.cl-totals .grand b{color:var(--orange)}
+
+/* ===== العملاء ===== */
+.cu-row{display:flex;align-items:center;gap:12px;padding:11px 14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;cursor:pointer}
+.cu-row:hover{border-color:#3a465a}
+.cu-row .cu-nm{flex:1;min-width:0}
+.cu-row .cu-nm b{display:block;font-size:14px}
+.cu-row .cu-nm span{display:block;color:var(--muted);font-size:12px;direction:ltr;text-align:right}
+.cu-row .cu-kpi{text-align:center;min-width:72px}
+.cu-row .cu-kpi b{display:block;font-size:14px;font-variant-numeric:tabular-nums;direction:ltr}
+.cu-row .cu-kpi span{font-size:11px;color:var(--muted);font-weight:700}
+.badge-reg{font-size:10.5px;background:#0d2a1b;border:1px solid #14532d;color:#86efac;border-radius:999px;padding:2px 8px;font-weight:800}
+.od-item{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #222a36;font-size:13px}
+.od-head{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.od-meta{color:var(--muted);font-size:12.5px;font-weight:700}
+.modal-card{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;max-width:620px;width:calc(100% - 40px);max-height:86vh;overflow:auto;box-shadow:var(--shadow)}
+.modal-wrap{position:fixed;inset:0;background:rgba(4,6,10,.72);display:grid;place-items:center;z-index:90}
+.modal-x{position:absolute;top:12px;inset-inline-end:14px;font-size:22px;color:var(--muted)}
+.cp-form{display:grid;grid-template-columns:1.2fr .8fr .8fr 1fr 1fr auto;gap:8px;margin-bottom:14px}
+.cp-form input,.cp-form select{background:#0f131a;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 11px;font:inherit;font-size:13px}
+.cp-row{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin-bottom:8px}
+.cp-row .code{font-weight:800;font-size:14px;direction:ltr;letter-spacing:.5px}
+.cp-row .meta{flex:1;color:var(--muted);font-size:12px;font-weight:700}
+.cp-row .del{color:#fca5a5;font-size:12px;font-weight:800;border:1px solid #4c1d1d;border-radius:9px;padding:5px 10px;background:#2a1113}
+.zn-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #1b2230}
+.zn-row .nm{flex:1;font-size:13.5px}
+.zn-row input{width:86px;background:#0f131a;border:1px solid var(--line);color:var(--tx);border-radius:9px;padding:7px 9px;font:inherit;font-size:13px;text-align:center}
+.zn-row .del{color:#fca5a5;font-size:12px;font-weight:800;border:1px solid #4c1d1d;border-radius:9px;padding:4px 9px;background:#2a1113}
+.zn-add{display:flex;gap:8px;margin-top:12px}
+.zn-add input{background:#0f131a;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 11px;font:inherit;font-size:13px}
+.zn-add input#znName{flex:1}
+.zn-add input#znFee{width:110px}
+.hint-line{color:var(--muted);font-size:12.5px;font-weight:700;margin-bottom:12px;line-height:1.7}
+.code-line{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px dashed #222a36;font-size:13px}
+.code-line .cc{font-weight:800;direction:ltr;letter-spacing:2px;color:var(--orange);font-size:15px}
+.code-line .ph{flex:1;direction:ltr;text-align:right;color:var(--muted);font-size:12px}
+.search-row{margin-bottom:12px}
+.search-row input{background:#0f131a;border:1px solid var(--line);color:var(--tx);border-radius:12px;padding:11px 14px;font:inherit;font-size:13.5px}
+</style>
+</head>
+<body>
+
+<div class="lock" id="lock" hidden>
+  <form class="lock-card" id="lockForm" autocomplete="off">
+    <div class="lock-brand">لولو</div>
+    <h2>الداشبورد مقفولة</h2>
+    <p>اكتب باسورد الشاشة عشان تفتح وتستقبل الأوردرات.</p>
+    <input type="password" id="lockPass" autocomplete="current-password" placeholder="الباسورد">
+    <button class="btn primary" type="submit">فتح الداشبورد</button>
+    <div class="lock-err" id="lockErr"></div>
+  </form>
+</div>
+
+<header>
+  <div class="brand"><b>لولو</b><span>داشبورد الكاشير</span></div>
+  <div class="pill warn" id="pillRecv"><span class="dot"></span><span id="pillRecvTx">حالة الاستقبال…</span></div>
+  <div class="pill warn" id="pillConn"><span class="dot"></span><span id="pillConnTx">بوصّل بالسيرفر…</span></div>
+  <div class="spacer"></div>
+  <div class="hstats">
+    <div class="hstat"><b id="stOrders">0</b><span>أوردر النهاردة</span></div>
+    <div class="hstat"><b id="stSales">0</b><span>مبيعات النهاردة</span></div>
+    <div class="hstat"><b id="stPending">0</b><span>مستنية قرار</span></div>
+  </div>
+  <div class="clock"><b id="clk">--:--</b><span id="clkDate"></span></div>
+</header>
+
+
+<nav class="dash-tabs" id="dashTabs">
+  <button class="dtab on" data-tab="orders" type="button">الأوردرات</button>
+  <button class="dtab" data-tab="closes" type="button">التقفيلات</button>
+  <button class="dtab" data-tab="customers" type="button">العملاء</button>
+  <button class="dtab" data-tab="coupons" type="button">العروض</button>
+  <button class="dtab" data-tab="zones" type="button">التوصيل</button>
+  <button class="dtab" data-tab="menu" type="button">المنيو</button>
+</nav>
+<div class="gate" id="gate">
+  <div class="gate-card">
+    <h1>ابدأ استقبال الأوردرات</h1>
+    <p>اضغط الزرار ده أول الشيفت. من اللحظة دي أي أوردر جاي من الموقع هيظهر هنا ويرنّ لحد ما تقبله أو ترفضه.</p>
+    <button class="btn-start" id="btnStart"><span class="bi"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 1.8a2.2 2.2 0 0 0-2.2 2.2v.7A6.2 6.2 0 0 0 5.8 10.6v3.6L3.9 17.3v1.2h16.2v-1.2l-1.9-3.1v-3.6a6.2 6.2 0 0 0-4-5.9V4A2.2 2.2 0 0 0 12 1.8Zm0 20.4a3.2 3.2 0 0 0 3.2-3.2H8.8A3.2 3.2 0 0 0 12 22.2Z"/></svg></span> ابدأ استقبال الأوردرات</button>
+    <div class="gate-note">
+      الصوت بيبدأ بعد الضغط ده لأن كروم بيمنع الصوت التلقائي قبل ما تلمس الصفحة.<br>
+      سيب التاب مفتوح على طول الشيفت. لو قفلته، الأوردرات بتفضل محفوظة على السيرفر وبترجع تظهر لما تفتحه تاني.
+    </div>
+  </div>
+</div>
+
+<div class="board" id="board" hidden>
+  <div class="col-main">
+    <div class="tally" id="tally">
+      <div class="t-head">
+        <b>النهاردة</b>
+        <span class="muted" id="tDayLabel"></span>
+        <span class="sp"></span>
+        <button class="btn tiny danger-line" id="btnClearDay" type="button">تصفية</button>
+      </div>
+      <div class="t-grid">
+        <div class="t-cell"><b class="num" id="tRecv">0</b><span>أوردر جات</span></div>
+        <div class="t-cell"><b class="num" id="tAcc">0</b><span>مستلمة</span></div>
+        <div class="t-cell"><b class="num" id="tRej">0</b><span>مرفوضة</span></div>
+        <div class="t-cell"><b class="num" id="tPend">0</b><span>معلقة</span></div>
+      </div>
+      <div class="t-sums">
+        <div><span>إجمالي الأوردرات (من غير دليفري)</span><b class="num" id="tItems">0</b></div>
+        <div><span>إجمالي الدليفري</span><b class="num" id="tDeliv">0</b></div>
+        <div class="grand"><span>الإجمالي اللي في الإيد</span><b class="num" id="tTotal">0</b></div>
+      </div>
+      <div class="t-note" id="tNote"></div>
+    </div>
+
+    <div class="sec-head"><h2>مستنية قرار</h2><span class="count" id="cntPending">0</span></div>
+    <div id="listPending"></div>
+
+    <div class="sec-head" style="margin-top:22px"><h2>قيد التحضير</h2><span class="count" id="cntPrep">0</span></div>
+    <div id="listPrep"></div>
+
+    <div class="sec-head" style="margin-top:22px"><h2>جاهزة / في الطريق / مرفوضة</h2><span class="count" id="cntDone">0</span></div>
+    <div id="listDone"></div>
+  </div>
+
+  <div class="col-side">
+    <div class="panel">
+      <h3>حالة الاستقبال</h3>
+      <button class="btn warn" id="btnToggleRecv">إيقاف الاستقبال</button>
+      <div class="field" style="margin:10px 0 0"><div class="help">لما تقفله، التطبيق بيوري للعميل «الخدمة مشغولة دلوقتي» ومش بيقبل أوردرات جديدة. الحالة بتتحفظ على السيرفر، فبتفضل زي ما هي لو الصفحة اتقفلت أو السيرفر اشتغل تاني.</div></div>
+      <button class="btn" id="btnSettings" style="margin-top:8px">الإعدادات</button>
+      <button class="btn" id="btnLock" style="margin-top:8px">اقفل الشاشة</button>
+    </div>
+    <div class="panel">
+      <h3>النهاردة</h3>
+      <div class="kv"><span>أوردرات جات</span><b class="num" id="sdRecv">0</b></div>
+      <div class="kv"><span>قيد التحضير</span><b class="num" id="sdPrep">0</b></div>
+      <div class="kv"><span>جاهزة</span><b class="num" id="sdReady">0</b></div>
+      <div class="kv"><span>اترفضت</span><b class="num" id="sdRej">0</b></div>
+      <div class="kv"><span>إجمالي المقبول</span><b id="sdSales">0</b></div>
+    </div>
+    <div class="panel">
+      <h3>تجربة</h3>
+      <button class="btn" id="btnDemo">أوردر تجريبي</button>
+      <button class="btn" id="btnTestPrint" style="margin-top:8px">طباعة ريسيت تجريبي</button>
+      <div class="field" style="margin:12px 0 0"><div class="help">الأوردر التجريبي مش بيتحسب في مبيعات اليوم. جرّب بيه الرنة والطبع ودورة "قبول ← تحضير ← جاهز".</div></div>
+    </div>
+  </div>
+</div>
+
+
+<div class="board" id="menuBoard" hidden>
+  <div class="col-main">
+    <div class="sec-head"><h2>المنيو</h2><span class="count" id="menuCount">0</span></div>
+    <div class="field" style="margin-bottom:12px">
+      <input id="menuSearch" type="text" placeholder="دوّر على قسم أو صنف…" autocomplete="off" style="width:100%">
+    </div>
+    <div id="menuList"></div>
+  </div>
+  <div class="col-side">
+    <div class="panel">
+      <h3>المنيو من هنا</h3>
+      <div class="help">افتح القسم، عدّل السعر اللي جنب أي مقاس، واقفل الخانة أو دوس Enter — بيتحفظ على طول وبيوصل التطبيق في ثواني. «＋ ضيف صنف» بيضيف صنف جديد بالاسم والسعر والصورة.<br>قفل القسم بيشيله من التطبيق خالص، وقفل صنف بيسيبه ظاهر «غير متاح» ومش بيتضاف.</div>
+      <div class="kv"><span>أقسام مقفولة</span><b class="num" id="mOffSec">0</b></div>
+      <div class="kv"><span>أصناف مقفولة</span><b class="num" id="mOffItems">0</b></div>
+      <button class="btn" id="btnMenuReload" style="margin-top:10px">تحديث من السيرفر</button>
+    </div>
+    <div class="panel">
+      <h3>خد بالك</h3>
+      <div class="help">لو صنف اتقفل وهو في سلة عميل، التطبيق بيشيله من السلة ويقول للعميل إنه اتوقف. ولو قفلت قسم، العميل مش هيلاقيه خالص في المنيو.</div>
+    </div>
+  </div>
+</div>
+
+<div class="board" id="closesBoard" hidden>
+  <div class="col-main">
+    <div class="sec-head"><h2>التقفيلات</h2><span class="count" id="clCount">0</span></div>
+    <div class="range">
+      <label>من <input type="date" id="clFrom"></label>
+      <label>لـ <input type="date" id="clTo"></label>
+      <button class="btn tiny" id="btnClLoad" type="button">اعرض</button>
+    </div>
+    <div class="quick">
+      <button class="qchip" data-q="today" type="button">النهاردة</button>
+      <button class="qchip" data-q="5" type="button">آخر ٥ أيام</button>
+      <button class="qchip" data-q="month" type="button">الشهر ده</button>
+      <button class="qchip" data-q="year" type="button">السنة دي</button>
+      <button class="qchip" data-q="all" type="button">كل الأوردرات</button>
+    </div>
+    <div id="clList"></div>
+    <div class="cl-totals" id="clTotals"></div>
+  </div>
+  <div class="col-side">
+    <div class="panel">
+      <div class="kv"><span>أوردرات في المدى</span><b class="num" id="clRecv">0</b></div>
+      <div class="kv"><span>مستلمة / جاهزة / في الطريق</span><b class="num" id="clAcc">0</b></div>
+      <div class="kv"><span>مرفوضة</span><b class="num" id="clRej">0</b></div>
+      <div class="kv"><span>لسه معلقة</span><b class="num" id="clPend">0</b></div>
+      <div class="kv"><span>خصومات كوبونات</span><b class="num" id="clDiscounts">0 ج.م</b></div>
+    </div>
+    <div class="panel">
+      <div style="font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.8">
+        التقفيل بيحسب الأوردرات اللي قبلتها بس. المرفوضة بتظهر في القايمة بس مش داخلة في المجاميع.<br><br>
+        دوس على أي أوردر تشوف تفاصيله كاملة.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="board" id="custBoard" hidden>
+  <div class="col-main">
+    <div class="sec-head"><h2>العملاء</h2><span class="count" id="cuCount">0</span></div>
+    <div class="search-row"><input id="cuSearch" type="text" placeholder="دوّر بالاسم أو رقم الموبايل…" autocomplete="off" style="width:100%"></div>
+    <div id="cuList"></div>
+  </div>
+  <div class="col-side">
+    <div class="panel">
+      <div class="kv"><span>عملاء عندهم أوردرات</span><b class="num" id="cuTotal">0</b></div>
+      <div class="kv"><span>عملوا حساب في التطبيق</span><b class="num" id="cuAcc">0</b></div>
+    </div>
+    <div class="panel" id="codesPanel" hidden>
+      <div style="font-size:13px;font-weight:800;margin-bottom:8px">أكواد التحقق والاسترجاع</div>
+      <div id="codesList"></div>
+      <div class="help" style="margin-top:8px;color:var(--muted);font-size:11.5px;line-height:1.7">العميل بيطلب كود من التطبيق، والكود بيظهر هنا. قوله له على التليفون — صالح ١٥ دقيقة.</div>
+    </div>
+    <div class="panel">
+      <div style="font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.8">
+        كل عميل بأرقامه وعناوينه وعدد أوردراته وإجمالي اللي صرفه وآخر أوردر.<br><br>
+        دوس على العميل تشوف أوردراته.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="board" id="couponsBoard" hidden>
+  <div class="col-main">
+    <div class="sec-head"><h2>العروض والأكواد</h2><span class="count" id="cpCount">0</span></div>
+    <div class="cp-form">
+      <input id="cpCode" placeholder="الكود — مثال LOLO10" autocomplete="off">
+      <select id="cpType"><option value="percent">نسبة %</option><option value="amount">مبلغ ج.م</option></select>
+      <input id="cpValue" type="number" min="1" placeholder="القيمة">
+      <input id="cpMin" type="number" min="0" placeholder="أقل أوردر (اختياري)">
+      <input id="cpExp" type="date" title="آخر يوم للكود">
+      <button class="btn tiny" id="btnCpAdd" type="button">ضيف</button>
+    </div>
+    <div id="cpList"></div>
+  </div>
+  <div class="col-side">
+    <div class="panel">
+      <div style="font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.8">
+        الكود بيتكتب في السلة في التطبيق، والخصم بيتحسب على الأصناف بس (مش الدليفري).<br><br>
+        تقدر تحدد نسبة أو مبلغ، وأقل قيمة للأوردر، وآخر يوم، وعدد استخدامات.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="board" id="zonesBoard" hidden>
+  <div class="col-main">
+    <div class="sec-head"><h2>مناطق التوصيل</h2><span class="count" id="znCount">0</span></div>
+    <div class="hint-line">غيّر سعر أي منطقة، ضيف منطقة جديدة، أو امسح واحدة. التطبيق بياخد السعر الجديد على طول.</div>
+    <div id="znList"></div>
+    <div class="zn-add">
+      <input id="znName" placeholder="اسم المنطقة الجديدة" autocomplete="off">
+      <input id="znFee" type="number" min="0" max="300" placeholder="السعر">
+      <button class="btn tiny" id="btnZnAdd" type="button">ضيف</button>
+    </div>
+    <button class="btn" id="btnZnSave" type="button" style="margin-top:14px">حفظ التعديلات</button>
+  </div>
+  <div class="col-side">
+    <div class="panel">
+      <div class="kv"><span>عدد المناطق</span><b class="num" id="znTotal">0</b></div>
+      <div class="kv"><span>أقل سعر</span><b class="num" id="znMin">0</b></div>
+      <div class="kv"><span>أعلى سعر</span><b class="num" id="znMax">0</b></div>
+    </div>
+    <div class="panel">
+      <div style="font-size:12.5px;color:var(--muted);font-weight:700;line-height:1.8">
+        العميل بيختار منطقته في الشيك أوت، والسعر بيتحدد لوحده. لو مسحت منطقة، العملاء مش هيشوفوها.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="ringRoot"></div>
+<div id="modalRoot"></div>
+
+<aside class="drawer" id="drawer">
+  <button class="close-x" id="btnCloseDrawer">×</button>
+  <h3>الإعدادات</h3>
+  <div class="sub">محفوظة على الجهاز ده</div>
+
+  <div class="field">
+    <label>مقاس ورق الطباعة</label>
+    <div class="seg" id="segPaper">
+      <button data-v="58">٥٨ مم</button>
+      <button data-v="80">٨٠ مم</button>
+    </div>
+    <div class="help">الافتراضي ٥٨ مم (عرض الطباعة الفعلي ٤٨ مم). غيّره لـ٨٠ لو الطابعة أكبر.</div>
+  </div>
+
+  <div class="field">
+    <label>بعد القبول</label>
+    <div class="switch" style="border:0;padding:0">
+      <div class="t">اطبع الريسيت تلقائيًا<small>لو مقفول، بتطبع من زرار في كارت الأوردر</small></div>
+      <div class="toggle on" id="tgAutoPrint"></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>الصوت</label>
+    <div class="switch" style="border:0;padding:0">
+      <div class="t">الرنة<small>بتفضل ترن لحد القرار</small></div>
+      <div class="toggle on" id="tgSound"></div>
+    </div>
+    <div class="switch">
+      <div class="t">مستوى الصوت</div>
+      <input type="range" id="rngVol" min="0" max="100" value="80" style="width:150px">
+    </div>
+  </div>
+
+  <div class="field">
+    <label>اسم الكاشير</label>
+    <input type="text" id="inpCashier" placeholder="اسم اللي على الكاشير">
+    <div class="help">بيتسجل مع كل أوردر تقبله أو ترفضه.</div>
+  </div>
+
+  <div class="field">
+    <label>عنوان السيرفر</label>
+    <input type="text" id="inpServer" placeholder="نفس الصفحة">
+    <div class="help">سايبه فاضي = نفس العنوان اللي فاتح منه الداشبورد. غيّره لو السيرفر على جهاز تاني.</div>
+  </div>
+
+  <div class="field">
+    <label>باسورد الشاشة</label>
+    <input type="password" id="inpPass" placeholder="••••" autocomplete="new-password">
+    <div class="help">بيتحفظ على الجهاز ده بس. بعد ما تسجله، الداشبورد بتطلب الباسورد أول ما تفتح، وبيفضل مفتوحة طول ما التاب مفتوح. ده قفل شاشة يمنع أي حد من الكاشير، مش تشفير للجهاز.</div>
+    <div class="seg" style="margin-top:10px">
+      <button id="btnSetPass">تعيين الباسورد</button>
+      <button id="btnClearPass">شيل الباسورد</button>
+    </div>
+  </div>
+
+  <div class="field">
+    <label>كود الحماية (Token)</label>
+    <input type="text" id="inpToken" placeholder="سايبه فاضي لو مفيش">
+    <div class="help">لو السيرفر متشغّل بـ DASHBOARD_TOKEN، حط نفس الكود هنا. بيمنع أي حد يلاقي لينك الداشبورد من إنه يقبل أو يرفض أوردرات.</div>
+  </div>
+
+  <div class="field">
+    <label>رسوم الدليفري (ج.م)</label>
+    <input type="number" id="inpDelivery" min="0" max="500" step="1" placeholder="0">
+    <div class="help">بتتضاف على كل أوردر في التطبيق، وبتتجمع لوحدها في التقفيلات. لو ٠ يبقى مفيش رسوم دليفري.</div>
+  </div>
+
+  <button class="btn" id="btnSaveSettings">حفظ</button>
+  <button class="btn danger" id="btnResetSettings" style="margin-top:8px">إرجاع الافتراضي</button>
+</aside>
+
+<iframe id="printFrame" style="position:fixed;width:120mm;height:400mm;border:0;left:-10000px;top:0" title="print"></iframe>
+
+<script src="menu-data.js"></script>
+<script src="app.js?v=6"></script>
+</body>
+</html>

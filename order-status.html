@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>حالة الأوردر · لولو</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔔</text></svg>">
+<meta name="theme-color" content="#0c0e13">
+<style>
+  :root{--bg:#0c0e13;--panel:#151922;--line:#28313f;--tx:#eef2f8;--muted:#94a3b8;--orange:#ff7a2f;--green:#22c55e;--red:#ef4444}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;background:radial-gradient(700px 420px at 50% 0%,#1a2130,#0a0c11 70%);
+    color:var(--tx);font-family:"Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+    display:flex;align-items:center;justify-content:center;padding:22px}
+  .card{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line);border-radius:22px;
+    padding:28px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .brand{font-size:24px;font-weight:800;color:var(--orange);letter-spacing:.3px}
+  .num{margin-top:6px;color:var(--muted);font-size:13px}
+  .icon{margin:22px auto 14px;width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-size:40px;font-weight:800}
+  .icon.wait{background:#2a2110;color:#fbbf24;animation:pulse 1.6s ease-in-out infinite}
+  .icon.prep{background:#0b2f45;color:#38bdf8;animation:pulse 1.6s ease-in-out infinite}
+  .icon.ready{background:#0d2a1b;color:#4ade80;animation:pop .4s ease}
+  .icon.rej{background:#2a1113;color:#f87171}
+  @keyframes pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.06);opacity:.85}}
+  @keyframes pop{0%{transform:scale(.7)}70%{transform:scale(1.08)}100%{transform:scale(1)}}
+  h1{font-size:22px;margin:0 0 8px}
+  p{margin:0;color:var(--muted);font-size:14px;line-height:1.8}
+  .steps{margin-top:24px;display:flex;flex-direction:column;gap:10px;text-align:right}
+  .step{display:flex;align-items:center;gap:10px;font-size:13.5px;color:#5f6d82}
+  .step .dot{width:10px;height:10px;border-radius:50%;background:#2a3242;flex:0 0 auto}
+  .step.done{color:#cbd5e1}
+  .step.done .dot{background:var(--green)}
+  .step.now{color:#fff;font-weight:700}
+  .step.now .dot{background:var(--orange);box-shadow:0 0 0 4px rgba(255,122,47,.18)}
+  .call[hidden]{display:none}
+  .call{display:block;margin-top:22px;padding:14px;border-radius:14px;background:#1c2230;border:1px solid var(--line);
+    color:var(--tx);text-decoration:none;font-weight:700;font-size:15px}
+  .err{margin-top:18px;color:#f87171;font-size:13px}
+  .summary{margin-top:18px;background:#151b26;border:1px solid var(--line);border-radius:16px;padding:14px 16px;text-align:right}
+  .summary h3{margin:0 0 10px;font-size:14px;color:#cbd5e1}
+  .summary .li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px dashed #232c3a;font-size:13px}
+  .summary .kid{padding:1px 16px 1px 0;color:#8fa0b6;font-size:12px}
+  .summary .row{display:flex;justify-content:space-between;font-size:12.5px;color:#94a3b8;padding:3px 0}
+  .summary .tot{display:flex;justify-content:space-between;font-weight:800;font-size:15px;margin-top:8px;padding-top:9px;border-top:1px solid var(--line);color:#fff}
+  .foot{margin-top:18px;color:#4a566b;font-size:11.5px}
+  .arrive{margin-top:18px;background:#1d1a12;border:1px solid #6b5312;border-radius:16px;padding:14px 16px;text-align:right}
+  .arrive b{font-size:15px;color:#fbbf24}
+  .arrive p{margin:6px 0 12px;font-size:12.5px}
+  .arrive .btns{display:flex;gap:10px}
+  .arrive button{flex:1;padding:12px;border-radius:12px;font-size:14px;font-weight:800;cursor:pointer;border:0;font-family:inherit}
+  .arrive .yes{background:linear-gradient(180deg,#22c55e,#16a34a);color:#04220f}
+  .arrive .no{background:#1c2230;color:#eef2f8;border:1px solid var(--line)}
+  .arrive.ok{background:#0d2a1b;border-color:#14532d}
+  .arrive.ok b{color:#4ade80}
+  .arrive.bad{background:#2a1113;border-color:#4c1d1d}
+  .arrive.bad b{color:#fca5a5}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">لولو</div>
+  <div class="num" id="num">—</div>
+  <div class="icon wait" id="icon">···</div>
+  <h1 id="title">بندوّر على أوردرك…</h1>
+  <p id="desc">لحظة واحدة.</p>
+
+  <div class="steps" id="steps"></div>
+
+  <div class="arrive" id="arrive" hidden></div>
+
+  <div class="summary" id="summary" hidden></div>
+
+  <a class="call" id="call" href="tel:01020961090" hidden>اتصل بالمطعم · 01020961090</a>
+  <div class="err" id="err" hidden></div>
+  <div class="foot">الصفحة بتتحدث لوحدها كل ٥ ثواني.</div>
+</div>
+
+<script>
+(function () {
+  var params = new URLSearchParams(location.search);
+  var id = params.get('id') || '';
+  var $ = function (x) { return document.getElementById(x); };
+
+  var VIEW = {
+    pending:  { cls: 'wait',  icon: '…', title: 'أوردرك وصل المطعم', desc: 'مستني تأكيد المطعم. الصفحة هتتحدث لوحدها.' },
+    accepted: { cls: 'prep',  icon: '•', title: 'المطعم بيجهّز أوردرك', desc: 'هنعلمك هنا أول ما يخلص.' },
+    ready:    { cls: 'ready', icon: '✓',  title: 'أوردرك جاهز', desc: 'المطعم هيوصّله لك.' },
+    out_for_delivery: { cls: 'prep', icon: '→', title: 'أوردرك في الطريق إليك', desc: 'الدليفري في السكة عليك.' },
+    delivered: { cls: 'ready', icon: '✓', title: 'الأوردر وصل', desc: 'بالهنا والشفا.' },
+    rejected: { cls: 'rej',   icon: '×',  title: 'الأوردر اتلغى', desc: 'المطعم مش قادر ينفذ الأوردر. كلمنا لو محتاج توضيح.' }
+  };
+
+  function isPickup(d) {
+    var t = String((d && d.orderType) || '').toLowerCase();
+    return !!(d && d.pickup) || t === 'pickup' || t === 'takeaway' || t === 'hall';
+  }
+
+  /* الخطوات: استلام من الفرع ٣ خطوات، دليفري ٤ (آخرها «وصل») */
+  /* الخطوات: done = خلصت، now = الخطوة الحالية (ممكن تكون مفيش).
+     دليفري «جاهز» معناها الأوردر اتجهّز بس لسه ما طلعش — فمفيش خطوة حالية،
+     و«في الطريق إليك» بتفضل مستنية لحد ما الكاشير يضغط «في الطريق للعميل». */
+  function setStep(status, pickup) {
+    var labels = pickup
+      ? ['الأوردر وصل المطعم', 'المطعم بيجهّزه', 'جاهز للاستلام']
+      : ['الأوردر وصل المطعم', 'المطعم بيجهّزه', 'في الطريق إليك', 'وصل'];
+    var done = 0, now = -1;
+    if (status === 'pending') { done = 0; now = 0; }
+    else if (status === 'accepted') { done = 1; now = 1; }
+    else if (status === 'ready') {
+      if (pickup) { done = 2; now = 2; }   /* جاهز للاستلام = الخطوة الحالية */
+      else { done = 2; now = -1; }          /* اتجهّز — لسه ما طلعش */
+    }
+    else if (status === 'out_for_delivery') { done = 2; now = 2; }
+    else if (status === 'delivered') { done = labels.length; now = -1; }
+    else { $('steps').hidden = true; $('steps').innerHTML = ''; return; }
+    var box = $('steps');
+    var html = '';
+    for (var i = 0; i < labels.length; i++) {
+      var cls = i < done ? 'step done' : i === now ? 'step now' : 'step';
+      html += '<div class="' + cls + '"><span class="dot"></span><span>' + labels[i] + '</span></div>';
+    }
+    box.innerHTML = html;
+    box.hidden = false;
+  }
+
+  /* سؤال «وصل أوردرك؟» — بيظهر بعد ١٠ دقايق من ما الأوردر يطلع مع الدليفري */
+  function renderArrive(d) {
+    var box = $('arrive');
+    if (!box) return;
+    var pickup = isPickup(d);
+    if (pickup || d.status !== 'out_for_delivery') { box.hidden = true; box.innerHTML = ''; return; }
+    if (d.arrivalAnswer === 'yes') {
+      box.className = 'arrive ok';
+      box.innerHTML = '<b>تمام — سجلناه وصل ✓</b>';
+      box.hidden = false;
+      return;
+    }
+    if (d.arrivalAnswer === 'no') {
+      box.className = 'arrive bad';
+      box.innerHTML = '<b>قلنالهم إنه لسه مجاش</b><p>المطعم هيتواصل معاك.</p>';
+      box.hidden = false;
+      return;
+    }
+    if (!d.arrivalAskedAt) { box.hidden = true; box.innerHTML = ''; return; }
+    box.className = 'arrive';
+    box.innerHTML = '<b>وصل أوردرك؟</b><p>لو وصل، أكد لنا. لو لسه، قولنا وهنكلم المطعم.</p>' +
+      '<div class="btns"><button type="button" class="yes" id="arrYes">أيوة وصل ✓</button>' +
+      '<button type="button" class="no" id="arrNo">لسه مجاش</button></div>';
+    box.hidden = false;
+    $('arrYes').addEventListener('click', function () { answer(true); });
+    $('arrNo').addEventListener('click', function () { answer(false); });
+  }
+
+  var ORDER_ID = '';
+  function answer(yes) {
+    fetch('/api/orders/' + encodeURIComponent(ORDER_ID) + '/arrived', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ arrived: !!yes })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      last = null; poll();
+    }).catch(function () { fail('مش قادرين نسجل الرد — جرّب تاني.'); });
+  }
+
+  function money(n) { return String(Math.round(Number(n) || 0)) + ' ج.م'; }
+
+  function renderSummary(d) {
+    var box = document.getElementById('summary');
+    if (!box) return;
+    if (!d.lines || !d.lines.length) { box.hidden = true; return; }
+    var html = '<h3>أوردرك</h3>';
+    d.lines.forEach(function (l) {
+      var t = l.name + (l.variant ? ' — ' + l.variant : '') + (l.opt ? ' · ' + l.opt : '');
+      html += '<div class="li"><span>' + l.qty + ' × ' + t + '</span><span>' + money(l.lineTotal) + '</span></div>';
+      (l.combo || []).forEach(function (k) {
+        html += '<div class="kid">' + k.qty + ' × ' + k.name + '</div>';
+      });
+    });
+    var before = d.itemsBeforeDiscount != null ? d.itemsBeforeDiscount : (d.itemsTotal + (d.discount || 0));
+    html += '<div class="row"><span>الأصناف</span><span>' + money(before) + '</span></div>';
+    if (d.discount) html += '<div class="row"><span>خصم</span><span>-' + money(d.discount) + '</span></div>';
+    if (d.delivery) html += '<div class="row"><span>الدليفري' + (d.zone ? ' — ' + d.zone : '') + '</span><span>' + money(d.delivery) + '</span></div>';
+    html += '<div class="tot"><span>الإجمالي</span><span>' + money(d.total) + '</span></div>';
+    box.innerHTML = html;
+    box.hidden = false;
+  }
+
+  function render(d) {
+    var v = VIEW[d.status] || VIEW.pending;
+    var pickup = isPickup(d);
+    var title = v.title, desc = v.desc;
+    if (pickup && d.status === 'ready') { title = 'أوردرك جاهز للاستلام'; desc = 'تعالى استلمه من كاشير لولو في الفرع.'; }
+    if (pickup && d.status === 'delivered') { title = 'استلمت أوردرك'; desc = 'بالهنا والشفا.'; }
+    if (!pickup && d.status === 'ready') { title = 'أوردرك جاهز'; desc = 'حطيناه مع الدليفري — هنعلمك أول ما يطلع.'; }
+    if (!pickup && d.status === 'delivered') { title = 'الأوردر وصل'; desc = 'بالهنا والشفا.'; }
+    renderSummary(d);
+    $('icon').className = 'icon ' + v.cls;
+    $('icon').textContent = pickup && d.status === 'ready' ? '✓' : v.icon;
+    $('title').textContent = title;
+    $('desc').textContent = desc;
+    $('num').textContent = d.number ? 'أوردر #' + d.number : '';
+    $('call').hidden = d.status !== 'rejected';
+    setStep(d.status, pickup);
+    renderArrive(d);
+    document.title = title + ' · لولو';
+  }
+
+  function fail(msg) {
+    $('err').hidden = false;
+    $('err').textContent = msg;
+  }
+
+  if (!id) { fail('الرابط ناقص رقم الأوردر.'); return; }
+
+  var last = null;
+  ORDER_ID = id;
+  function poll() {
+    fetch('/api/orders/' + encodeURIComponent(id))
+      .then(function (r) { if (!r.ok) throw new Error('مش لاقيين الأوردر'); return r.json(); })
+      .then(function (d) {
+        $('err').hidden = true;
+        var sig = [d.status, d.arrivalAskedAt || '', d.arrivalAnswer || ''].join('|');
+        if (sig !== last) { render(d); last = sig; }
+        if (d.status === 'delivered' || d.status === 'rejected') clearInterval(timer);
+      })
+      .catch(function (e) { fail(e.message || 'مش قادر أجيب حالة الأوردر.'); });
+  }
+  poll();
+  var timer = setInterval(poll, 5000);
+})();
+</script>
+</body>
+</html>
